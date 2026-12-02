@@ -2218,6 +2218,10 @@ if __name__ == '__main__':
     if bool(cert) != bool(key):
         raise SystemExit("WATCHDOG_TLS_CERT and WATCHDOG_TLS_KEY must be set together; "
                          "refusing to start without TLS")
-    ssl_context = (cert, key) if cert and key else None
-    app.run(debug=False, host='0.0.0.0', port=8000, threaded=True, use_reloader=False,
-            ssl_context=ssl_context)
+    if cert and key:
+        # Not app.run(ssl_context=...): that lets one stalled TLS client freeze
+        # the whole dashboard. See tls_server.py.
+        import tls_server
+        tls_server.serve('0.0.0.0', 8000, app, cert, key)
+    else:
+        app.run(debug=False, host='0.0.0.0', port=8000, threaded=True, use_reloader=False)
