@@ -133,6 +133,20 @@ Resources:
                 Action: appsync:EventPublish
                 Resource: !Sub "${EventApi.ApiArn}/channelNamespace/motion"
 
+  # The Thor's key is made here, not by the CLI, so an account where the deployer
+  # may not manage IAM users directly (deploys go through CloudFormation's own
+  # role) still gets one. The secret half lives only in Secrets Manager.
+  EdgeKey:
+    Type: AWS::IAM::AccessKey
+    Properties:
+      UserName: !Ref EdgeUser
+  EdgeKeySecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub "${Prefix}/thor-edge-key"
+      Description: Send-only access key for the Thor (Kinesis put, AppSync publish)
+      SecretString: !Sub '{"access_key_id":"${EdgeKey}","secret_access_key":"${EdgeKey.SecretAccessKey}"}'
+
   # -- Query API + agent: Lambda function URL ---------------------------------
   ApiRole:
     Type: AWS::IAM::Role
@@ -236,3 +250,4 @@ Outputs:
   EventApiHttp: { Value: !GetAtt EventApi.Dns.Http }
   EventApiRealtime: { Value: !GetAtt EventApi.Dns.Realtime }
   EdgeUserName: { Value: !Ref EdgeUser }
+  EdgeKeySecretArn: { Value: !Ref EdgeKeySecret }
